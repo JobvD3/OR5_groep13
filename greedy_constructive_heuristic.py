@@ -4,8 +4,121 @@ This file contains the nessesery functions for the greedy constructive rule
 
 import pandas as pd
 
+def import_data_tasks(file : str, sheet="Sheet1", task="Order", size="Surface", task_type="Colour", deadline="Deadline", penalty="Penalty") -> pd.DataFrame:
+    """
+    Transforms an excelfile to a suitable pandas.DataFrame to be used to contain the information about the tasks
 
-def import_data(month : str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]|None:
+    Args:
+        file(str): The name of the excel file.
+        sheet(str): The name of the sheet you want to use, stardard it is "Sheet1"
+        task(str): The name of the column that contains the names of the tasks, standard it is "Order"
+        size(str): The name of the column that contains the size of the order, standard it is "Surface"
+        task_type(str): The name of the column that contains the type of the order, standard it is "Colour"
+        deadline(str): The name of the column that contains the deadline of the order, standard it is "Deadline"
+        penalty(str): The name of the column that contains what the penalty will be if the order does not reach its deadline, standard it is "Penalty"
+
+    Returns
+        pandas.DataFrame that contains information about the tasks
+    """
+    
+    df = pd.read_excel(file, sheet)
+
+    tasks = pd.DataFrame()
+    tasks["Orders"] = df[task]
+    tasks["Surface"] = df[size]
+    task["Colour"] = df[task_type]
+    task["Deadline"] = df[deadline]
+    task["Penalty"] = df[penalty]
+
+    #Voegt een column toe voor de tijd van het verven
+    tasks["Duration"] = [0.0 for i in range(len(tasks))] 
+
+    #Voegt een column too voor de kleur wissel tijd
+    tasks["Setup_time"] = [0.0 for i in range(len(tasks))] 
+
+    #Voegt een column toe voor de start tijd
+    tasks["Start"] = [0.0 for i in range(len(tasks))] 
+
+    #Voegt een column toe voor de eind tijd
+    tasks["End"] = [0.0 for i in range(len(tasks))] 
+
+    #Voegt een column toe voor de opgelopen penalty van een order
+    tasks["Penalty_order"] = [0.0 for i in range(len(tasks))]
+
+    #Voegt een column toe om aan te geven dat de order klaar is
+    tasks["Done"] = [False for i in range(len(tasks))] 
+
+    #Voegt een column toe die aangeft welke machine het heeft gedaan
+    tasks["Machine"] = ["None" for i in range(len(tasks))] 
+
+    #Sorteert de dataframe op kleur en oppervlakte
+    tasks = tasks.sort_values(by = ["Colour", "Surface"])
+
+    return tasks
+
+
+def import_data_workers(file : str, sheet="Sheet1", worker="Machine", speed="Speed") -> pd.DataFrame:
+    """
+    Transforms an excelfile to a suitable pandas.DataFrame to be used to contain the information about the workers that perform the tasks
+
+    Args:
+        file(str): The name of the excel file.
+        sheet(str): The name of the sheet you want to use, stardard it is "Sheet1"
+        worker(str): The name of the column that contains the names of the workers, standard it is "Machine"
+        speed(str): The name of the column that contains the speed that the worker performs a task, standard it is "Speed"
+
+    Returns:
+        pandas.DataFrame that contains information about the workers
+    """
+
+    df = pd.read_excel(file, sheet)
+
+    workers = pd.DataFrame()
+    workers["Machine"] = df[worker]
+    workers["Speed"] = df[speed]
+    
+    #Voegt een column toe die aangeeft welke kleur de machine is
+    workers["Colour"] = ["None" for i in range(len(workers))] 
+
+    #Voegt een column toe voor de totale tijd dat de machine heeft gewerkt
+    workers["Total_time"] = [0.0 for i in range(len(workers))] 
+
+    #Sorteert de workers op snelheid
+    workers = workers.sort_values(by = ["Speed"]).reset_index(drop=True)
+
+    return workers
+
+def import_data_setup(file : str, sheet="Sheet1", type1="From colour", type2="To colour", time="Setup time") -> pd.DataFrame:
+    """
+    Transforms an excelfile to a suitable pandas.DataFrame to be used to contain the information about the setup times to change from task types
+
+    Args:
+        file(str): The name of the excel file.
+        sheet(str): The name of the sheet you want to use, stardard it is "Sheet1"
+        type1(str): The name of the column that contains the original types, standard it is "From colour"
+        type2(str): The name of the column that contains the new types, standard it is "To colour"
+        time(str): The name of the column that contains how lopng it will take to change from type1 to type2, standard it is "Setup time"
+
+    Returns:
+        pandas.DataFrame that contains information about the setup times
+    """
+
+    df = pd.read_excel(file, sheet)
+
+    setups = pd.DataFrame()
+    setups["From colour"] = df[type1]
+    setups["To colour"] = df[type2]
+    setups["Setup time"] = df[time]
+
+    for i in setups["To colour"].unique():
+        #Voegt de setups toe van geen kleur naar een kleur
+        setups.loc[len(setups)] = ["None", i, 0] 
+        #Voegt de setups toe van dezelfde kleur naar dezelfde kleur
+        setups.loc[len(setups)] = [i, i, 0]
+
+    return setups
+
+def import_data_month(month : str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]|None:
     """
     Imports the data of the requested month and adds essential columns
 
